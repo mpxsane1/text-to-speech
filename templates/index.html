@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Text to Speech</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #f0f2f5;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 24px;
+    }
+
+    .card {
+      background: #fff;
+      border-radius: 16px;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.10);
+      padding: 40px 36px;
+      width: 100%;
+      max-width: 1280px;
+    }
+
+    h1 { font-size: 1.6rem; color: #1a1a2e; margin-bottom: 8px; }
+    p.subtitle { color: #6b7280; margin-bottom: 24px; font-size: 0.95rem; }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #374151;
+      margin-bottom: 6px;
+    }
+
+    select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1.5px solid #d1d5db;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      color: #1a1a2e;
+      background: #fff;
+      outline: none;
+      margin-bottom: 18px;
+      transition: border-color 0.2s;
+      cursor: pointer;
+    }
+
+    select:focus { border-color: #6366f1; }
+
+    /* Speed row */
+    .speed-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .speed-row label { margin: 0; white-space: nowrap; }
+
+    input[type="range"] {
+      flex: 1;
+      accent-color: #6366f1;
+      cursor: pointer;
+    }
+
+    .speed-badge {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: #6366f1;
+      min-width: 36px;
+      text-align: right;
+    }
+
+    /* Upload row */
+    .upload-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .upload-row label { margin: 0; white-space: nowrap; }
+
+    #fileInput { display: none; }
+
+    #uploadBtn {
+      padding: 8px 16px;
+      background: #f3f4f6;
+      border: 1.5px solid #d1d5db;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #374151;
+      cursor: pointer;
+      transition: background 0.2s;
+      white-space: nowrap;
+    }
+
+    #uploadBtn:hover { background: #e5e7eb; }
+
+    #fileName {
+      font-size: 0.85rem;
+      color: #6b7280;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* Action buttons */
+    .actions {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      flex: 1;
+      padding: 12px 14px;
+      border: none;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+      white-space: nowrap;
+    }
+
+    button:active { transform: scale(0.97); }
+
+    #speakBtn  { background: #6366f1; color: #fff; }
+    #speakBtn:hover  { background: #4f46e5; }
+    #speakBtn:disabled { background: #a5b4fc; cursor: not-allowed; }
+
+    #pauseBtn  { background: #f59e0b; color: #fff; }
+    #pauseBtn:hover  { background: #d97706; }
+    #pauseBtn:disabled { background: #fcd34d; cursor: not-allowed; }
+
+    #stopBtn   { background: #ef4444; color: #fff; }
+    #stopBtn:hover   { background: #dc2626; }
+    #stopBtn:disabled  { background: #fca5a5; cursor: not-allowed; }
+
+    #exportBtn { background: #10b981; color: #fff; }
+    #exportBtn:hover { background: #059669; }
+    #exportBtn:disabled { background: #6ee7b7; cursor: not-allowed; }
+
+    #clearBtn  { background: #f3f4f6; color: #374151; }
+    #clearBtn:hover  { background: #e5e7eb; }
+
+    /* Seek row */
+    .seek-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    #seekSlider {
+      flex: 1;
+      height: 6px;
+      accent-color: #6366f1;
+      cursor: pointer;
+    }
+
+    #seekSlider:disabled { opacity: 0.35; cursor: not-allowed; }
+
+    #timeDisplay {
+      font-size: 0.82rem;
+      font-variant-numeric: tabular-nums;
+      color: #6b7280;
+      white-space: nowrap;
+      min-width: 90px;
+      text-align: right;
+    }
+
+    /* Textarea / highlight view */
+    textarea, #highlightView {
+      width: 100%;
+      min-height: 180px;
+      border: 1.5px solid #d1d5db;
+      border-radius: 10px;
+      padding: 14px;
+      font-size: 1rem;
+      font-family: 'Segoe UI', sans-serif;
+      color: #1a1a2e;
+      line-height: 1.6;
+    }
+
+    textarea {
+      resize: vertical;
+      outline: none;
+      transition: border-color 0.2s;
+      display: block;
+      overflow-y: scroll;
+    }
+
+    textarea:focus { border-color: #6366f1; }
+
+    #highlightView {
+      display: none;
+      background: #fafafa;
+      border-color: #6366f1;
+      white-space: pre-wrap;
+      word-break: break-word;
+      overflow-y: auto;
+    }
+
+    .line { display: block; border-radius: 4px; padding: 2px 6px; margin: 1px 0; transition: background 0.2s; min-height: 1.6em; }
+    .line.active { background: #fde68a; }
+
+    /* Status */
+    .status {
+      margin-top: 16px;
+      font-size: 0.9rem;
+      min-height: 22px;
+      color: #6b7280;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .dot { width: 10px; height: 10px; border-radius: 50%; background: #d1d5db; flex-shrink: 0; }
+    .dot.loading  { background: #f59e0b; animation: pulse 1s infinite; }
+    .dot.speaking { background: #6366f1; animation: pulse 1s infinite; }
+    .dot.paused   { background: #f59e0b; }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50%       { opacity: 0.5; transform: scale(1.4); }
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Text to Speech</h1>
+    <p class="subtitle">Select a language, type or upload text, and press Speak.</p>
+
+    <label for="langSelect">Language</label>
+    <select id="langSelect">
+      <option value="">Loading languages…</option>
+    </select>
+
+    <div class="speed-row">
+      <label for="speedRange">Speed</label>
+      <input type="range" id="speedRange" min="0.5" max="2" step="0.25" value="1" oninput="onSpeedChange(this.value)"/>
+      <span class="speed-badge" id="speedLabel">1×</span>
+    </div>
+
+    <div class="upload-row">
+      <label>Import file</label>
+      <button id="uploadBtn" onclick="document.getElementById('fileInput').click()">&#128194; Choose file</button>
+      <input type="file" id="fileInput" accept=".txt,.pdf" onchange="uploadFile(this)"/>
+      <span id="fileName">No file chosen</span>
+    </div>
+
+    <div class="actions">
+      <button id="speakBtn"  onclick="speak()">&#9654; Speak</button>
+      <button id="pauseBtn"  onclick="togglePause()" disabled>&#9646;&#9646; Pause</button>
+      <button id="stopBtn"   onclick="stopSpeech()" disabled>&#9632; Stop</button>
+      <button id="exportBtn" onclick="exportMp3()" disabled>&#8681; Export MP3</button>
+      <button id="clearBtn"  onclick="clearText()">&#10005; Clear</button>
+    </div>
+
+    <div class="seek-row">
+      <input type="range" id="seekSlider" min="0" max="100" step="0.01" value="0" disabled
+        onmousedown="onSeekStart()" ontouchstart="onSeekStart()"
+        onmouseup="onSeekEnd(this.value)" ontouchend="onSeekEnd(this.value)"
+        oninput="onSeekInput(this.value)"/>
+      <span id="timeDisplay">0:00 / 0:00</span>
+    </div>
+
+    <label for="textInput">Text</label>
+    <textarea id="textInput" placeholder="Enter text here, or import a .txt / .pdf file…"></textarea>
+    <div id="highlightView" aria-live="polite"></div>
+
+    <div class="status">
+      <div class="dot" id="statusDot"></div>
+      <span id="statusText">Ready</span>
+    </div>
+  </div>
+
+  <script>
+    let audio        = null;
+    let timings      = [];
+    let lastHighlighted = -1;
+    let currentBlob  = null;
+    let isSeeking    = false;
+
+    // ── Helpers ────────────────────────────────────────────────────────────────
+    function fmt(s) {
+      if (!isFinite(s)) return '0:00';
+      return `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+    }
+
+    function lineIdxAt(t) {
+      return timings.findIndex(w => t >= w.start && t < w.end);
+    }
+
+    // ── Language loader ────────────────────────────────────────────────────────
+    async function loadLanguages() {
+      const select = document.getElementById('langSelect');
+      try {
+        const res = await fetch('/languages');
+        const langs = await res.json();
+        select.innerHTML = '';
+        for (const [code, name] of Object.entries(langs)) {
+          const opt = document.createElement('option');
+          opt.value = code;
+          opt.textContent = name;
+          if (code === 'en') opt.selected = true;
+          select.appendChild(opt);
+        }
+      } catch {
+        select.innerHTML = '<option value="">Failed to load languages</option>';
+      }
+    }
+
+    // ── Speed control ──────────────────────────────────────────────────────────
+    function onSpeedChange(val) {
+      document.getElementById('speedLabel').textContent = `${val}×`;
+      if (audio) audio.playbackRate = parseFloat(val);
+    }
+
+    // ── File upload ────────────────────────────────────────────────────────────
+    async function uploadFile(input) {
+      const file = input.files[0];
+      if (!file) return;
+      document.getElementById('fileName').textContent = file.name;
+      setStatus('loading');
+      const form = new FormData();
+      form.append('file', file);
+      try {
+        const res  = await fetch('/upload', { method: 'POST', body: form });
+        const data = await res.json();
+        if (!res.ok) { setStatus('error', data.error); return; }
+        document.getElementById('textInput').value = data.text;
+        setStatus('ready');
+      } catch {
+        setStatus('error', 'Upload failed');
+      }
+      input.value = '';
+    }
+
+    // ── Status helper ──────────────────────────────────────────────────────────
+    function setStatus(state, msg) {
+      const dot      = document.getElementById('statusDot');
+      const txt      = document.getElementById('statusText');
+      const speakBtn = document.getElementById('speakBtn');
+      const pauseBtn = document.getElementById('pauseBtn');
+      const stopBtn  = document.getElementById('stopBtn');
+
+      const map = {
+        loading:  { cls: 'dot loading',  label: 'Working…',    speak: true,  pause: false, stop: false },
+        speaking: { cls: 'dot speaking', label: 'Speaking…',   speak: false, pause: true,  stop: true  },
+        paused:   { cls: 'dot paused',   label: 'Paused',      speak: false, pause: true,  stop: true  },
+        stopped:  { cls: 'dot',          label: 'Stopped',     speak: false, pause: false, stop: false },
+        error:    { cls: 'dot',          label: msg || 'Error',speak: false, pause: false, stop: false },
+        ready:    { cls: 'dot',          label: 'Ready',       speak: false, pause: false, stop: false },
+      };
+      const s = map[state] || map.ready;
+      dot.className     = s.cls;
+      txt.textContent   = s.label;
+      speakBtn.disabled = s.speak;
+      pauseBtn.disabled = !s.pause;
+      stopBtn.disabled  = !s.stop;
+    }
+
+    // ── Highlight helpers ──────────────────────────────────────────────────────
+    function buildHighlightView(lines) {
+      const view = document.getElementById('highlightView');
+      view.innerHTML = '';
+      lines.forEach((line, i) => {
+        const div = document.createElement('div');
+        div.className   = 'line';
+        div.dataset.idx = i;
+        div.textContent = line || '\u00A0';
+        view.appendChild(div);
+      });
+    }
+
+    function highlightLine(idx) {
+      if (idx === lastHighlighted) return;
+      const view = document.getElementById('highlightView');
+      if (lastHighlighted >= 0) {
+        view.querySelector(`[data-idx="${lastHighlighted}"]`)?.classList.remove('active');
+      }
+      const cur = view.querySelector(`[data-idx="${idx}"]`);
+      if (cur) { cur.classList.add('active'); cur.scrollIntoView({ block: 'nearest' }); }
+      lastHighlighted = idx;
+    }
+
+    function showHighlightView(show) {
+      document.getElementById('textInput').style.display     = show ? 'none'  : 'block';
+      document.getElementById('highlightView').style.display = show ? 'block' : 'none';
+    }
+
+    // ── Seek slider ────────────────────────────────────────────────────────────
+    function onSeekStart() {
+      isSeeking = true;
+    }
+
+    function onSeekInput(val) {
+      // Update time display and highlight while dragging
+      const t = parseFloat(val);
+      const dur = audio ? audio.duration : 0;
+      document.getElementById('timeDisplay').textContent = `${fmt(t)} / ${fmt(dur)}`;
+      const idx = lineIdxAt(t);
+      if (idx !== -1) highlightLine(idx);
+    }
+
+    function onSeekEnd(val) {
+      isSeeking = false;
+      if (!audio) return;
+      audio.currentTime = parseFloat(val);
+    }
+
+    function syncSlider(currentTime, duration) {
+      if (isSeeking) return;
+      const slider = document.getElementById('seekSlider');
+      slider.value = currentTime;
+      document.getElementById('timeDisplay').textContent = `${fmt(currentTime)} / ${fmt(duration)}`;
+    }
+
+    // ── Pause / Resume ─────────────────────────────────────────────────────────
+    function togglePause() {
+      if (!audio) return;
+      const btn = document.getElementById('pauseBtn');
+      if (audio.paused) {
+        audio.play();
+        btn.innerHTML = '&#9646;&#9646; Pause';
+        setStatus('speaking');
+      } else {
+        audio.pause();
+        btn.innerHTML = '&#9654; Resume';
+        setStatus('paused');
+      }
+    }
+
+    // ── Speak ──────────────────────────────────────────────────────────────────
+    async function speak() {
+      const text = document.getElementById('textInput').value.trim();
+      const lang = document.getElementById('langSelect').value;
+
+      if (!text) { setStatus('error', 'Please enter some text first.'); return; }
+      if (!lang)  { setStatus('error', 'Please select a language.');     return; }
+
+      stopSpeech();
+      setStatus('loading');
+
+      try {
+        const res = await fetch('/speak', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text, lang })
+        });
+
+        if (!res.ok) { const d = await res.json(); setStatus('error', d.message); return; }
+
+        const data  = await res.json();
+        timings     = data.timings;
+        lastHighlighted = -1;
+
+        const audioBytes = Uint8Array.from(atob(data.audio), c => c.charCodeAt(0));
+        currentBlob = new Blob([audioBytes], { type: 'audio/mpeg' });
+        document.getElementById('exportBtn').disabled = false;
+
+        const url = URL.createObjectURL(currentBlob);
+        buildHighlightView(timings.map(t => t.word));
+        showHighlightView(true);
+
+        audio = new Audio(url);
+        audio.playbackRate = parseFloat(document.getElementById('speedRange').value);
+
+        // Configure seek slider once duration is known
+        audio.onloadedmetadata = () => {
+          const slider = document.getElementById('seekSlider');
+          slider.max      = audio.duration;
+          slider.value    = 0;
+          slider.disabled = false;
+          document.getElementById('timeDisplay').textContent = `0:00 / ${fmt(audio.duration)}`;
+        };
+
+        audio.ontimeupdate = () => {
+          syncSlider(audio.currentTime, audio.duration);
+          const idx = lineIdxAt(audio.currentTime);
+          if (idx !== -1) highlightLine(idx);
+        };
+
+        audio.onplay  = () => setStatus('speaking');
+        audio.onpause = () => {
+          // onpause fires for both user pause and natural end; onended fires after
+          // so only update to 'paused' if audio hasn't finished
+          if (!audio.ended) {
+            document.getElementById('pauseBtn').innerHTML = '&#9654; Resume';
+            setStatus('paused');
+          }
+        };
+        audio.onended = () => {
+          setStatus('ready');
+          showHighlightView(false);
+          document.getElementById('pauseBtn').innerHTML = '&#9646;&#9646; Pause';
+          document.getElementById('pauseBtn').disabled = true;
+          document.getElementById('stopBtn').disabled  = true;
+          const slider = document.getElementById('seekSlider');
+          slider.value    = slider.max;
+          slider.disabled = true;
+          document.getElementById('timeDisplay').textContent = `${fmt(audio.duration)} / ${fmt(audio.duration)}`;
+          URL.revokeObjectURL(url);
+        };
+        audio.onerror = () => setStatus('error', 'Playback error');
+
+        audio.play();
+      } catch {
+        setStatus('error', 'Request failed');
+        showHighlightView(false);
+      }
+    }
+
+    // ── Stop ───────────────────────────────────────────────────────────────────
+    function stopSpeech() {
+      if (audio) { audio.pause(); audio.currentTime = 0; audio = null; }
+      isSeeking = false;
+      showHighlightView(false);
+      const slider = document.getElementById('seekSlider');
+      slider.value    = 0;
+      slider.disabled = true;
+      document.getElementById('timeDisplay').textContent = '0:00 / 0:00';
+      document.getElementById('pauseBtn').innerHTML = '&#9646;&#9646; Pause';
+      setStatus('stopped');
+    }
+
+    // ── Export MP3 ─────────────────────────────────────────────────────────────
+    function exportMp3() {
+      if (!currentBlob) return;
+      const url = URL.createObjectURL(currentBlob);
+      const a   = document.createElement('a');
+      a.href = url; a.download = 'speech.mp3'; a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    // ── Clear ──────────────────────────────────────────────────────────────────
+    function clearText() {
+      stopSpeech();
+      document.getElementById('textInput').value = '';
+      document.getElementById('fileName').textContent = 'No file chosen';
+      currentBlob = null;
+      document.getElementById('exportBtn').disabled = true;
+      setStatus('ready');
+    }
+
+    loadLanguages();
+  </script>
+</body>
+</html>
